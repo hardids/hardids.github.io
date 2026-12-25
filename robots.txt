@@ -1,1 +1,2 @@
 Sitemap: https://hardids.github.io/sitemap.xml
+Sitemap: https://hardids.github.io/seoul-apt-lab/sitemap.xml
