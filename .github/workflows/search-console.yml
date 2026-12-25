@@ -36,69 +36,10 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
           access_token_scopes: |-
-            https://www.googleapis.com/auth/siteverification.verify_only
-            https://www.googleapis.com/auth/webmasters
-      - name: Verify the new account via the published root file
+            https://www.googleapis.com/auth/webmasters.readonly
+            https://www.googleapis.com/auth/drive.metadata.readonly
+            https://www.googleapis.com/auth/spreadsheets
+      - name: Inspect sitemaps and canonical pages
         env:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: |
-          python3 - <<'PY'
-          import json, os, re, urllib.parse, urllib.request, urllib.error, sys
-          props = ("https://hardids.github.io/", "https://hardids.github.io/seoul-apt-lab/")
-          token = os.environ.pop("ACCESS_TOKEN")
-          base = "https://www.googleapis.com"
-          def call(path, data=None, method=None):
-              req = urllib.request.Request(base+path, data=json.dumps(data).encode() if data else None,
-                          headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}, method=method)
-              try:
-                  with urllib.request.urlopen(req,timeout=20) as response:
-                      return json.loads(response.read() or b"{}")
-              except urllib.error.HTTPError as exc:
-                  print("Check HTTP",exc.code)
-                  return {}
-              except Exception:
-                  print("Check unavailable")
-                  return {}
-          def credentials_for_site(prop):
-              body={"site":{"type":"SITE","identifier":prop},"verificationMethod":"FILE"}
-              name=call("/siteVerification/v1/token",body).get("token","")
-              if not re.fullmatch(r"google[a-f0-9]{8,48}\.html",name):
-                  sys.exit("Verification filename unavailable")
-              return name
-          import time
-          def add_property(prop):
-              path = "/webmasters/v3/sites/"+urllib.parse.quote(prop,safe="")
-              reply=call(path)
-              if not reply.get('siteUrl'):
-                  call(path, method="PUT")
-                  time.sleep(3)
-                  reply=call(path)
-              return reply.get('siteUrl')==prop and reply.get('permissionLevel') in ('siteFullUser','siteOwner')
-
-          def verify(prop):
-              name=credentials_for_site(prop)
-              expected='google-site-verification: '+name
-              for delay in (0,10,15,20,30,45):
-                  time.sleep(delay)
-                  try:
-                      with urllib.request.urlopen(prop+name,timeout=12) as response:
-                          if response.geturl()!=prop+name or response.read(300).decode().strip()!=expected:
-                              continue
-                  except Exception:
-                      continue
-                  ok=call("/siteVerification/v1/webResource?verificationMethod=FILE",{"site":{"type":"SITE","identifier":prop}})
-                  if ok.get("site",{}).get("identifier","").rstrip("/")==prop.rstrip("/"):
-                      print("Public verification confirmed")
-                      return True
-              return False
-          if not verify(props[0]):
-              sys.exit("Verification did not complete")
-          time.sleep(4)
-          for i,prop in enumerate(props):
-              ok = add_property(prop)
-              print("Property access",i,"confirmed" if ok else "pending")
-              if ok:
-                  path="/webmasters/v3/sites/"+urllib.parse.quote(prop,safe="")+"/sitemaps/"+urllib.parse.quote(prop+"sitemap.xml",safe="")
-                  if call(path).get("path")==prop+"sitemap.xml":
-                      print("API read confirmed",i)
-          PY
+        run: python3 -I -B .github/search-console/monitor.py
