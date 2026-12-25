@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from xml.etree import ElementTree
 
@@ -61,7 +62,8 @@ BOOKS = "https://sheets.googleapis.com/v4/spreadsheets/"
 XML_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 LIMIT = 500
 MAX_SECONDS = 425
-quote = lambda s: urllib.parse.quote(s, safe="")
+def quote(s):
+    return urllib.parse.quote(s, safe="")
 
 
 class CheckError(Exception):
@@ -86,7 +88,7 @@ def send(url, method="GET", data=None, token=None):
         req.data = json.dumps(data).encode("utf-8")
     for attempt in range(2):
         try:
-            with urllib.request.build_opener(Direct()).open(req, timeout=15) as response:
+            with urllib.request.build_opener(Direct()).open(req, timeout=30 if url == INSPECT else 15) as response:
                 raw = response.read(2_000_001)
                 if len(raw) > 2_000_000:
                     raise CheckError("응답 크기 초과")
@@ -337,12 +339,28 @@ def run(api, fetch, now, scheduled):
         row = get_map(api, site, urls, xml_error, by_path.get(site+"sitemap.xml"), stamp)
         summary.append(row)
         disabled = ""
-        for url in urls:
-            if time.monotonic()-started > MAX_SECONDS:
-                disabled = "시간 한도"
-            detail, disabled = inspect_page(api, site, url, previous.get(url), stamp, disabled)
-            results.append(detail)
+        # A bounded batch preserves sitemap order and stops new API calls after a quota error.
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for start in range(0, len(urls), 3):
+                if time.monotonic()-started > MAX_SECONDS:
+                    disabled = "시간 한도"
+                futures = [pool.submit(inspect_page, api, site, url, previous.get(url), stamp, disabled)
+                           for url in urls[start:start+3]]
+                for future in futures:
+                    detail, blocked = future.result()
+                    disabled = disabled or blocked
+                    results.append(detail)
         row[9] = eligible(row, now, scheduled)
+    # Google can finish processing during URL inspection. Recheck both sources just before a PUT.
+    for i, site in enumerate(SITES):
+        if summary[i][9] == "재제출 대상":
+            fresh, error = read_xml(site, fetch)
+            old_urls = [r[6] for r in results if allowed(site, r[6])]
+            if fresh != old_urls:
+                error = "검사 중 XML 변경"
+            current = get_map(api, site, old_urls, error, by_path.get(site+"sitemap.xml"), stamp)
+            current[9] = eligible(current, now, scheduled)
+            summary[i] = current
     if len(results) > LIMIT or len({r[6] for r in results}) != len(results):
         raise CheckError("페이지 수 확인 필요")
     cleared = [[""] * len(PAGE_HEADER) for _ in range(max(0, len(pages)-len(results)))]

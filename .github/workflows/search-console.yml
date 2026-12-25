@@ -1,5 +1,8 @@
 name: Search Console check
 on:
+  schedule:
+    - cron: '13 23 * * *' # 08:13 KST ahead of the 10:00 combined report
+    - cron: '24 14 26 12 *' # 2026-12-26 23:24 KST follow-up, guarded by year below
   push:
     branches: [main]
     paths:
@@ -20,11 +23,24 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Select the daily run or the original one-time follow-up
+        id: window
+        env:
+          CRON_EXPR: ${{ github.event.schedule }}
+        run: |
+          if [[ "$CRON_EXPR" != '24 14 26 12 *' || "$(date -u +%Y)" == 2026 ]]; then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.window.outputs.active == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
           sparse-checkout: .github/search-console
+      - name: Run offline safety tests
+        if: steps.window.outputs.active == 'true'
+        run: python3 -B -m unittest discover -s .github/search-console -p test_monitor.py
       - name: Use short-lived Google credentials
+        if: steps.window.outputs.active == 'true'
         id: auth
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
@@ -36,10 +52,11 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
           access_token_scopes: |-
-            https://www.googleapis.com/auth/webmasters.readonly
+            https://www.googleapis.com/auth/${{ github.event_name == 'schedule' && 'webmasters' || 'webmasters.readonly' }}
             https://www.googleapis.com/auth/drive.metadata.readonly
             https://www.googleapis.com/auth/spreadsheets
       - name: Inspect sitemaps and canonical pages
+        if: steps.window.outputs.active == 'true'
         env:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: python3 -I -B .github/search-console/monitor.py
