@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-7047311187553663">
+<title>서울아파트랩 · 서울 아파트 실거래가와 예측가 읽는 법</title>
+<meta name="description" content="서울 25개 자치구의 아파트 실거래가와 단지별 예측가를 지도에서 비교하세요. 가격의 기준, 같은 면적과 층으로 비교하는 법, 예측 오차를 확인하는 방법을 안내합니다.">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#12243f;--body:#43546b;--blue:#144ed5;--line:#d8e0ed}
+body{margin:0;color:var(--ink);font:16px/1.75 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{width:min(1080px,90%);margin:auto}
+header,footer,.links{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
+header{padding:23px 0;border-bottom:1px solid var(--line)}
+.brand,a{display:inline-flex;align-items:center;gap:10px}
+.brand{font-size:20px;font-weight:800;letter-spacing:-.055em}
+a{color:var(--blue);text-underline-offset:5px;text-decoration-thickness:1px;font-weight:650;min-height:44px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:3px solid #cb4d00;outline-offset:4px}
+header a,footer a{color:var(--body);font-size:14px}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:5%;align-items:center;padding:clamp(46px,7vw,90px) 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(38px,4.5vw,58px);line-height:1.22;letter-spacing:-.065em}
+h1 span{color:var(--blue)}
+p{color:var(--body)}
+.hero p{font-size:clamp(16px,1.5vw,18px);margin:22px 0 28px;max-width:25em}
+.open{background:var(--blue);color:white;text-decoration:none;padding:14px 24px;border-radius:12px;gap:20px;font-size:17px}
+.open:hover{background:#0c3fb9}
+.scene{width:100%;height:auto;display:block;border-radius:28px}
+section{border-top:1px solid var(--line);padding:42px 0 48px}
+h2{font-size:clamp(24px,2.8vw,30px);line-height:1.4;letter-spacing:-.05em}
+ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:5%;padding:0;margin:28px 0 0}
+h3{font-size:20px;letter-spacing:-.04em;margin-bottom:8px}
+h3 span{color:var(--blue);font-variant-numeric:tabular-nums;margin-right:12px;font-size:16px}
+.guide{background:#f1f5fc;border:0;border-radius:20px;padding:clamp(22px,4vw,42px)}
+.guide p{margin-top:12px;max-width:55em}
+.links{margin-top:18px;justify-content:flex-start;gap:0 28px;font-size:15px}
+footer{padding:25px 0 38px;font-size:14px;color:var(--body)}
+@media(max-width:760px){
+header{padding:12px 0;gap:8px}.brand{font-size:18px;gap:6px}
+.hero{display:flex;flex-direction:column;align-items:stretch;gap:32px;padding:38px 0}
+.hero p{margin:16px 0 22px}h1{font-size:clamp(32px,8.8vw,46px)}
+.scene{max-width:480px;align-self:center}
+ol{grid-template-columns:1fr;gap:24px;margin-top:22px}
+section{padding:32px 0}.links{gap:0 20px}footer{gap:0 16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true"><path fill="#245af3" d="M2 14 18 2l16 12v19h-8V17l-8-6-8 6v16H2Z"/><path fill="#245af3" d="M14 20l8-6v19h-8Z"/></svg>서울아파트랩</div>
+<a href="#method">가격 읽는 법</a>
+</header>
+<main>
+<div class="hero">
+<div>
+<h1>서울 아파트 가격,<br><span>단지별로 살펴보세요</span></h1>
+<p>서울 25개 자치구의 실거래가와 예측가를 한 지도에서 비교하세요. 전용면적과 예산, 세대수, 준공연도, 지하철역 거리로 단지를 좁혀 볼 수 있습니다.</p>
+<a class="open" href="https://hardids.github.io/seoul-apt-lab/">가격 지도 열기 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+</div>
+<svg class="scene" viewBox="0 0 480 352" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<pattern id="windows" width="14" height="16" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="7" height="7" rx="1" fill="#83a9f3"/></pattern>
+<g id="tower"><path fill="#aecaff" d="M0 8 19 0h54L54 8Zm54 0 19-8v132l-19 8Z"/><path fill="#fff" d="M0 8h54v132H0z"/><path fill="url(#windows)" d="M4 14h46v110H4z"/><path fill="#557dbf" d="M21 126h12v14H21z"/></g>
+<g id="tree"><path stroke="#376e83" stroke-width="4" d="M0 0v-22"/><ellipse cy="-24" rx="12" ry="19" fill="#49ac95"/></g>
+</defs>
+<rect width="480" height="352" fill="#eaf2ff"/>
+<circle cx="389" cy="66" r="27" fill="#ffca77"/>
+<path fill="#cfdef8" d="M0 117 92 45l33 28 37-26 88 77 65-38 38 28 127-59v137H0Z"/>
+<path fill="#bbd8f8" d="m0 76 85 63 88-39 74 50 60-30 38 25 68-42 67 35v93H0Z"/>
+<path fill="#d7efdf" d="M0 161q90 49 228 9t252-7v189H0Z"/>
+<path d="M-20 267Q65 303 215 260T510 222" stroke="#fff" stroke-width="20" fill="none"/>
+<path d="M-10 297Q77 339 235 291T510 254V360H-10Z" fill="#98cdfa"/>
+<path d="M274 332q104-43 218-33v61H209Z" fill="#d7efdf"/>
+<path d="m358 212 34 150" stroke="#729add" stroke-width="23"/><path d="m358 212 34 150" stroke="white" stroke-width="14"/>
+<path d="M108 269v22m70-25 9 37m53-56 18 36" stroke="white" stroke-width="10"/>
+<use href="#tower" transform="translate(333 88) scale(.85)"/><use href="#tower" transform="translate(271 105) scale(.88)"/>
+<use href="#tree" x="396" y="210"/><use href="#tree" x="429" y="199"/>
+<use href="#tower" transform="translate(123 99) scale(1.13)"/><use href="#tower" transform="translate(55 129) scale(.96)"/>
+<use href="#tree" x="30" y="249"/><use href="#tree" x="103" y="270"/><use href="#tree" x="133" y="267"/>
+<ellipse cx="232" cy="225" rx="25" ry="6" fill="#91c9bd"/>
+<path d="M232 217c-10-12-41-47-41-71a41 41 0 1 1 82 0c0 24-31 59-41 71Z" fill="#1d55e5" stroke="#fff" stroke-width="4"/>
+<circle cx="232" cy="146" r="15" fill="white"/>
+</svg>
+</div>
+<section id="method">
+<h2>가격을 비교할 때 확인할 세 가지</h2>
+<ol>
+<li><h3><span>01</span>거래 기간</h3><p>처음 보이는 단지 가격은 최근 365일 유효 매매계약의 중앙값입니다. 특정 시기의 시세가 궁금하다면 계약 월을 바꾸고 거래 건수도 함께 확인하세요.</p></li>
+<li><h3><span>02</span>면적과 층</h3><p>예산을 설정하면 예측 시점마다 대표 면적이나 층 구간이 달라질 수 있습니다. ‘AI 가격 예측’에서 면적과 층을 고정하면 같은 조건으로 비교할 수 있습니다.</p></li>
+<li><h3><span>03</span>예측 시점</h3><p>‘예측가 보기’를 켜면 현재 추정가와 3개월·1년·2년 뒤 전망을 볼 수 있습니다. 각 시점의 변동률은 현재 추정가를 기준으로 계산합니다.</p></li>
+</ol>
+</section>
+<section class="guide">
+<h2>예측가는 어떻게 계산하나요?</h2>
+<p>비슷한 면적과 층의 거래를 바탕으로 현재 가격을 추정합니다. 미래 변동률은 자치구와 예측 시점별로 과거 오차를 비교해 정합니다. 단지 특성, 금리, 시장 심리, 거래량 등을 반영하는 방식 중 어떤 모형이 선택됐는지 단지 상세에서 확인할 수 있습니다.</p>
+<p>실거래가는 신고 지연이나 계약 해제로 바뀔 수 있습니다. 같은 단지에서도 향과 조망, 수리 상태에 따라 가격이 달라집니다. 과거 검증에서 나타난 오차 범위를 벗어나는 거래도 생길 수 있습니다.</p>
+<div class="links">
+<a href="https://land.seoul.go.kr/land/rtms/transactionInfo.do">서울시 실거래 자료</a>
+<a href="https://github.com/hardids/seoul-apt-lab/blob/main/outlook.md">예측 방법과 한계</a>
+<a href="https://github.com/hardids/seoul-apt-lab/blob/main/risk-validation.md">2년 전망 검증 결과</a>
+</div>
+</section>
+</main>
+<footer><span>서울아파트랩</span><div class="links" style="margin-top:0"><a href="https://github.com/hardids/seoul-apt-lab">프로젝트 소스</a><a href="https://hardids.github.io/seoul-apt-lab/privacy.html">개인정보처리방침</a></div></footer>
+</div>
+</body>
+</html>
