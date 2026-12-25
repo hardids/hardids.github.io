@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-adsense-account" content="ca-pub-7047311187553663">
+<link rel="canonical" href="https://hardids.github.io/">
+<link rel="icon" href="/seoul-apt-lab/icon.svg">
 <title>서울아파트랩 · 서울 아파트 실거래가와 예측가 읽는 법</title>
 <meta name="description" content="서울 25개 자치구의 아파트 실거래가와 단지별 예측가를 지도에서 비교하세요. 가격의 기준, 같은 면적과 층으로 비교하는 법, 예측 오차를 확인하는 방법을 안내합니다.">
 <style>
@@ -45,20 +47,48 @@ header{padding:12px 0;gap:8px}.brand{font-size:18px;gap:6px}
 ol{grid-template-columns:1fr;gap:24px;margin-top:22px}
 section{padding:32px 0}.links{gap:0 20px}footer{gap:0 16px}
 }
+nav{display:flex;align-items:center;gap:8px 26px;flex-wrap:wrap}
+header a{text-decoration:none}header a:hover{text-decoration:underline}
+.study p{max-width:54em;margin:14px 0}
+.study .kicker{font-weight:700;font-size:14px;letter-spacing:0;color:var(--blue);margin:0 0 10px}
+.study strong{color:var(--ink)}
+figure{margin:26px 0;padding:24px 0;border-block:1px solid var(--line);font-variant-numeric:tabular-nums}
+figcaption{font-size:19px;font-weight:750;line-height:1.55}
+.chart{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:18px}
+.chart h3{font-size:18px}
+.chart h3 span{color:var(--body);font-size:14px;font-weight:500;letter-spacing:-.02em;margin:0 0 0 10px}
+.measure{display:grid;align-items:center;grid-template-columns:6.5em 1fr 3.8em;gap:8px;font-size:15px;min-height:38px}
+.measure b{text-align:right;font-size:16px}
+.axis{height:100%;position:relative;display:flex;align-items:center;background:linear-gradient(to right,transparent calc(50% - .5px),#96a6bd calc(50% - .5px),#96a6bd calc(50% + .5px),transparent calc(50% + .5px))}
+.axis:before{content:'';display:block;position:absolute;height:14px;left:50%;width:var(--width);background:currentColor;border-radius:0 3px 3px 0}
+.down .axis:before{right:50%;left:auto;border-radius:3px 0 0 3px}
+.down .axis,.down b{color:#1850bd}.up .axis,.up b{color:#b33925}
+.study .source{font-size:14px;color:#53657c;margin:14px 0 0}
+.source a{display:inline}
+.jump{display:inline-flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+.jump a:not(.open){font-size:15px}
+@media(max-width:880px){.chart{gap:22px;grid-template-columns:1fr}.measure{font-size:14px}}
+@media(max-width:760px){nav{gap:0 18px}.jump{gap:8px 14px}}
+@media(max-width:540px){
+.wrap header{flex-direction:column;align-items:flex-start;gap:2px;padding-bottom:4px}
+header a{font-size:13px}.study .kicker,.study .source{font-size:13px}
+.measure{gap:4px;grid-template-columns:6em 1fr 3.8em}.measure b{font-size:14px}
+.chart h3 span{font-size:13px}.jump .open{padding:12px 15px;gap:10px;font-size:16px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
 <div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true"><path fill="#245af3" d="M2 14 18 2l16 12v19h-8V17l-8-6-8 6v16H2Z"/><path fill="#245af3" d="M14 20l8-6v19h-8Z"/></svg>서울아파트랩</div>
-<a href="#method">가격 읽는 법</a>
+<nav aria-label="서비스"><a href="/seoul-apt-lab/">가격 지도</a><a href="/seoul-apt-lab/report.html">구별 분석</a><a href="/seoul-apt-lab/methods.html">자료와 검증</a></nav>
 </header>
 <main>
 <div class="hero">
 <div>
 <h1>서울 아파트 가격,<br><span>단지별로 살펴보세요</span></h1>
 <p>서울 25개 자치구의 실거래가와 예측가를 한 지도에서 비교하세요. 전용면적과 예산, 세대수, 준공연도, 지하철역 거리로 단지를 좁혀 볼 수 있습니다.</p>
-<a class="open" href="https://hardids.github.io/seoul-apt-lab/">가격 지도 열기 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+<div class="jump"><a class="open" href="https://hardids.github.io/seoul-apt-lab/">가격 지도 열기 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="#study">실거래 사례 읽기</a></div>
 </div>
 <svg class="scene" viewBox="0 0 480 352" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
@@ -85,6 +115,27 @@ section{padding:32px 0}.links{gap:0 20px}footer{gap:0 16px}
 <circle cx="232" cy="146" r="15" fill="white"/>
 </svg>
 </div>
+<section id="study" class="study">
+<p class="kicker">서울아파트랩 실거래 분석 &nbsp; / &nbsp; 2026.12.25</p>
+<h2>관악구 거래가격이 7.9% 내렸다면, 비슷한 집도 그만큼 싸졌을까요?</h2>
+<p>관악구의 두 기간을 비교하니 매매가격 중앙값이 8억 8,500만 원에서 8억 1,500만 원으로 낮아졌습니다. 그런데 같은 단지에서 전용면적과 층 구간까지 맞춰 본 112개 조건의 변동률 중앙값은 <strong>3.8% 상승</strong>이었습니다.</p>
+<figure>
+<figcaption>비교 기준에 따라 방향이 달라진 두 자치구</figcaption>
+<div class="chart">
+<div><h3>관악구<span>456건 → 394건 · 공통 조건 112개</span></h3>
+<div class="measure down">전체 중앙값<i class="axis" aria-hidden="true" style="--width:39.5%"></i><b>−7.9%</b></div>
+<div class="measure up">같은 조건<i class="axis" aria-hidden="true" style="--width:19%"></i><b>+3.8%</b></div></div>
+<div><h3>강남구<span>464건 → 443건 · 공통 조건 88개</span></h3>
+<div class="measure up">전체 중앙값<i class="axis" aria-hidden="true" style="--width:14.5%"></i><b>+2.9%</b></div>
+<div class="measure down">같은 조건<i class="axis" aria-hidden="true" style="--width:9.5%"></i><b>−1.9%</b></div></div>
+</div>
+<p class="source">2026년 5월 30일~8월 27일과 8월 28일~11월 25일의 지상층 중개거래 비교. 막대 중앙은 0%이며 왼쪽은 하락, 오른쪽은 상승입니다.</p>
+</figure>
+<p>관악구에서는 전용 60㎡ 이하의 비중이 앞 기간 456건 중 189건(41.4%)에서 뒤 기간 394건 중 197건(50.0%)으로 늘었습니다. 작은 집의 비중이 달라지면 전체 가격 분포도 달라집니다. 이 차이만으로 하락 원인을 단정할 수는 없습니다.</p>
+<p>강남구에서는 전체 중앙값이 28억 원에서 28억 8,000만 원으로 올랐지만 같은 조건의 변동률 중앙값은 1.9% 내렸습니다. 특정 단지를 알아볼 때는 관심 있는 면적에서 두 기간 모두 거래가 있었는지, 비교할 거래가 몇 건인지 먼저 확인해 보세요.</p>
+<p class="source">서울아파트랩이 <a href="https://land.seoul.go.kr/land/rtms/transactionInfo.do">서울시 매매 자료</a>에서 해제 표시 거래와 최근 30일을 제외하고 집계했습니다. 단지·전용면적·층 구간별로 가격 중앙값이 얼마나 달라졌는지 구한 뒤 각 변동률의 중앙값을 ‘같은 조건’으로 표시했습니다. 거래가 잦은 단지가 더 많이 포함되고 동·향·수리 상태에는 차이가 남습니다. 이 사례는 작성일 기준이며 이후 신고와 정정에 따라 최신 집계와 다를 수 있습니다.</p>
+<div class="links"><a href="/seoul-apt-lab/report.html">25개 구 최신 분석 →</a><a href="/seoul-apt-lab/report.html#comparison">변동률 계산 예시</a><a href="#method">지도 읽는 법</a></div>
+</section>
 <section id="method">
 <h2>가격을 비교할 때 확인할 세 가지</h2>
 <ol>
@@ -98,13 +149,13 @@ section{padding:32px 0}.links{gap:0 20px}footer{gap:0 16px}
 <p>비슷한 면적과 층의 거래를 바탕으로 현재 가격을 추정합니다. 미래 변동률은 자치구와 예측 시점별로 과거 오차를 비교해 정합니다. 단지 특성, 금리, 시장 심리, 거래량 등을 반영하는 방식 중 어떤 모형이 선택됐는지 단지 상세에서 확인할 수 있습니다.</p>
 <p>실거래가는 신고 지연이나 계약 해제로 바뀔 수 있습니다. 같은 단지에서도 향과 조망, 수리 상태에 따라 가격이 달라집니다. 과거 검증에서 나타난 오차 범위를 벗어나는 거래도 생길 수 있습니다.</p>
 <div class="links">
-<a href="https://land.seoul.go.kr/land/rtms/transactionInfo.do">서울시 실거래 자료</a>
-<a href="https://github.com/hardids/seoul-apt-lab/blob/main/outlook.md">예측 방법과 한계</a>
-<a href="https://github.com/hardids/seoul-apt-lab/blob/main/risk-validation.md">2년 전망 검증 결과</a>
+<a href="/seoul-apt-lab/methods.html">자료 출처와 산식</a>
+<a href="/seoul-apt-lab/report.html#validation">실제 계약 전 추정가 성적</a>
+<a href="/seoul-apt-lab/methods.html#horizon">2년 전망 검증 결과</a>
 </div>
 </section>
 </main>
-<footer><span>서울아파트랩</span><div class="links" style="margin-top:0"><a href="https://hardids.github.io/seoniltoy1/">국민연금 사업장 흐름</a><a href="https://github.com/hardids/seoul-apt-lab">프로젝트 소스</a><a href="https://hardids.github.io/seoul-apt-lab/privacy.html">개인정보처리방침</a></div></footer>
+<footer><span>서울아파트랩 · hardids의 독립 프로젝트</span><div class="links" style="margin-top:0"><a href="https://hardids.github.io/seoniltoy1/">국민연금 사업장 흐름</a><a href="https://github.com/hardids/seoul-apt-lab">프로젝트 소스</a><a href="/seoul-apt-lab/methods.html#contact">문의·오류 제보</a><a href="https://hardids.github.io/seoul-apt-lab/privacy.html">개인정보처리방침</a></div></footer>
 </div>
 </body>
 </html>
