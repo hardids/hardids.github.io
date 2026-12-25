@@ -1,0 +1,57 @@
+name: Search Console check
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/search-console.yml
+      - .github/search-console/**
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: search-console-monitor
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'hardids/hardids.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/search-console
+      - name: Use short-lived Google credentials
+        id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: seoul-apt-search-monitor
+          workload_identity_provider: projects/89827892889/locations/global/workloadIdentityPools/apt-github/providers/github-actions
+          service_account: seoul-apt-search@seoul-apt-search-monitor.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
+      - name: Confirm authorization to the two properties without modifying data
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error, urllib.parse
+          bearer = os.environ.pop("ACCESS_TOKEN")
+          for prop in ["https://hardids.github.io/seoul-apt-lab/", "https://hardids.github.io/"]:
+              req = urllib.request.Request("https://www.googleapis.com/webmasters/v3/sites/" + urllib.parse.quote(prop, safe=""), headers={"Authorization": "Bearer " + bearer})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as reply:
+                      data = json.load(reply)
+                      ok = data.get("siteUrl") == prop and data.get("permissionLevel") in ("siteOwner", "siteFullUser")
+                      print("Property access confirmed" if ok else "Property permission pending")
+              except urllib.error.HTTPError as exc:
+                  print("Property authorization HTTP", exc.code)
+              except Exception:
+                  print("Connection failed")
+          PY
