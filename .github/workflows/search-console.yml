@@ -35,23 +35,42 @@ jobs:
           access_token_lifetime: 600s
           create_credentials_file: false
           export_environment_variables: false
-          access_token_scopes: https://www.googleapis.com/auth/webmasters.readonly
-      - name: Confirm authorization to the two properties without modifying data
+          access_token_scopes: |-
+            https://www.googleapis.com/auth/siteverification.verify_only
+            https://www.googleapis.com/auth/drive.metadata.readonly
+      - name: Get the required public HTML filenames and check sheet discovery
         env:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request, urllib.error, urllib.parse
-          bearer = os.environ.pop("ACCESS_TOKEN")
-          for prop in ["https://hardids.github.io/seoul-apt-lab/", "https://hardids.github.io/"]:
-              req = urllib.request.Request("https://www.googleapis.com/webmasters/v3/sites/" + urllib.parse.quote(prop, safe=""), headers={"Authorization": "Bearer " + bearer})
+          import json, os, re, urllib.parse, urllib.request, urllib.error, sys
+          props = ("https://hardids.github.io/", "https://hardids.github.io/seoul-apt-lab/")
+          token = os.environ.pop("ACCESS_TOKEN")
+          base = "https://www.googleapis.com"
+          def call(path, data=None, method=None):
+              req = urllib.request.Request(base+path, data=json.dumps(data).encode() if data else None,
+                          headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}, method=method)
               try:
-                  with urllib.request.urlopen(req, timeout=20) as reply:
-                      data = json.load(reply)
-                      ok = data.get("siteUrl") == prop and data.get("permissionLevel") in ("siteOwner", "siteFullUser")
-                      print("Property access confirmed" if ok else "Property permission pending")
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      return json.loads(response.read() or b"{}")
               except urllib.error.HTTPError as exc:
-                  print("Property authorization HTTP", exc.code)
+                  print("Check HTTP",exc.code)
+                  return {}
               except Exception:
-                  print("Connection failed")
+                  print("Check unavailable")
+                  return {}
+          def credentials_for_site(prop):
+              body={"site":{"type":"SITE","identifier":prop},"verificationMethod":"FILE"}
+              name=call("/siteVerification/v1/token",body).get("token","")
+              if not re.fullmatch(r"google[a-f0-9]{8,48}\.html",name):
+                  sys.exit("Verification filename unavailable")
+              return name
+          name = "서울아파트랩 · Google 검색 일일 점검"
+          q = "trashed=false and mimeType='application/vnd.google-apps.spreadsheet' and name='"+name+"'"
+          files=call("/drive/v3/files?"+urllib.parse.urlencode({"q":q,"fields":"files(id),nextPageToken","pageSize":2}))
+          ids=files.get("files",[])
+          ok = len(ids)==1 and not files.get("nextPageToken")
+          print("Dedicated file lookup", "OK" if ok else "pending")
+          for i,prop in enumerate(props):
+              print("Public verification filename",i,credentials_for_site(prop))
           PY
