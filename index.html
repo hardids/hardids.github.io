@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://hardids.github.io/">
 <link rel="icon" href="/seoul-apt-lab/icon.svg">
 <title>서울아파트랩 | 서울 아파트 실거래가 분석과 예측가 읽는 법</title>
-<meta name="description" content="서울아파트랩에서 25개 구 아파트의 실거래가와 단지별 예측가를 비교하세요. 관악구와 강남구의 사례로 거래량·면적·층에 따른 가격 차이와 예측 오차를 살펴봅니다.">
+<meta name="description" content="서울아파트랩에서 25개 구 아파트의 실거래가와 단지별 예측가를 비교하세요. 같은 단지에서 거래된 전용 59~60㎡와 84~85㎡의 가격 차이와 구별 실거래 사례를 살펴봅니다.">
 <meta property="og:site_name" content="서울아파트랩">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:type" content="website">
@@ -91,6 +91,26 @@ header a{font-size:13px}.study .kicker,.study .source{font-size:13px}
 .measure{gap:4px;grid-template-columns:6em 1fr 3.8em}.measure b{font-size:14px}
 .chart h3 span{font-size:13px}.jump .open{padding:12px 15px;gap:10px;font-size:16px}
 }
+.gapGrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,58px);align-items:start;margin:25px 0 22px}
+.gapGrid figure{margin:0;padding:20px 0 16px}
+.gapGrid .calculation{padding:22px clamp(20px,3vw,34px) 26px;background:#f1f5fc;border-top:3px solid var(--blue)}
+.gapGrid h3,.gapGrid figcaption{font-size:19px;line-height:1.45}
+.gapGrid .calculation p{margin:10px 0}
+.gapGrid .calculation p:last-child{margin-bottom:0}
+.gapGrid dl{font-variant-numeric:tabular-nums;margin:16px 0}
+.gapGrid dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-top:1px solid #c8d9f3;padding:9px 0}
+.gapGrid dd{margin:0;font-weight:700}
+.gapGrid dl div:last-child{color:var(--blue);font-weight:700;font-size:18px}
+.gapBars{padding:0;list-style:none;margin:18px 0 0;display:grid;gap:10px}
+.gapBars li{display:grid;grid-template-columns:7.8em 1fr 3.2em;gap:10px;align-items:center;font-size:15px;line-height:1.55}
+.gapBars b{text-align:right}
+.gapBars i{background:#edf2f9;border-radius:3px;overflow:hidden}
+.gapBars i:before{content:'';display:block;height:14px;background:#3273cf;width:var(--w)}
+.gapBars li:nth-child(3) i:before{background:#1647b8}
+.study .leadText{font-size:clamp(17px,2vw,19px);line-height:1.7;max-width:47em}
+.study .leadText strong{color:#1647b8;white-space:nowrap}
+@media(max-width:860px){.gapGrid{grid-template-columns:1fr}.gapGrid .calculation{padding:18px}.gapBars li{font-size:14px;gap:6px}}
+@media(max-width:370px){.gapBars li{font-size:13px;grid-template-columns:7.3em 1fr 3em}.gapGrid dl div{font-size:14px}.gapGrid dl div:last-child{font-size:16px}}
 </style>
 </head>
 <body>
@@ -104,7 +124,7 @@ header a{font-size:13px}.study .kicker,.study .source{font-size:13px}
 <div>
 <h1>서울 아파트 가격,<br><span>단지별로 살펴보세요</span></h1>
 <p>서울아파트랩에서 서울 25개 구의 아파트 실거래가와 예측가를 비교하세요. 전용면적과 예산, 세대수, 준공연도, 지하철역 거리로 단지를 찾을 수 있습니다.</p>
-<div class="jump"><a class="open" href="https://hardids.github.io/seoul-apt-lab/">가격 지도 열기 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="#study">실거래 사례 읽기</a></div>
+<div class="jump"><a class="open" href="https://hardids.github.io/seoul-apt-lab/">가격 지도 열기 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a><a href="#area-gap">59㎡와 84㎡ 가격 차이</a></div>
 </div>
 <svg class="scene" viewBox="0 0 480 352" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
@@ -131,6 +151,41 @@ header a{font-size:13px}.study .kicker,.study .source{font-size:13px}
 <circle cx="232" cy="146" r="15" fill="white"/>
 </svg>
 </div>
+<section id="area-gap" class="study" aria-labelledby="area-title">
+<p class="kicker">서울아파트랩 실거래 분석 &nbsp; / &nbsp; 2026.12.26</p>
+<h2 id="area-title">같은 단지의 전용 59㎡와 84㎡, 얼마나 차이 날까요?</h2>
+<p class="leadText">서울에서 같은 달, 같은 단지, 비슷한 층에 두 면적대가 모두 거래된 677개 단지를 비교했습니다. 큰 집과 작은 집의 매매가격 차이는 중앙값 기준 <strong>1억 4,500만 원</strong>이었습니다. 가운데 절반의 단지는 1억 원에서 2억 500만 원 사이에 분포했습니다.</p>
+<div class="gapGrid">
+<figure>
+<figcaption>두 면적대의 가격 차이별 단지 수</figcaption>
+<ul class="gapBars">
+<li><span>5천만 미만</span><i aria-hidden="true" style="--w:16.84%"></i><b>32곳</b></li>
+<li><span>5천만~1억</span><i aria-hidden="true" style="--w:67.89%"></i><b>129곳</b></li>
+<li><span>1억~1억 5천만</span><i aria-hidden="true" style="--w:100.00%"></i><b>190곳</b></li>
+<li><span>1억 5천만~2억</span><i aria-hidden="true" style="--w:74.74%"></i><b>142곳</b></li>
+<li><span>2억~2억 5천만</span><i aria-hidden="true" style="--w:41.05%"></i><b>78곳</b></li>
+<li><span>2억 5천만~3억</span><i aria-hidden="true" style="--w:17.89%"></i><b>34곳</b></li>
+<li><span>3억 이상</span><i aria-hidden="true" style="--w:37.89%"></i><b>72곳</b></li>
+</ul>
+<p class="source">단위는 원입니다. 구간의 시작 금액을 포함하고 끝 금액은 다음 구간에 넣었습니다. 가격 차이가 0원 이하인 7곳은 첫 구간에 포함했습니다.</p>
+</figure>
+<div class="calculation">
+<h3>미아동 에스케이북한산시티의 경우</h3>
+<p>2026년 3월에 계약한 4~9층 중개거래를 모아 면적대별 중앙값을 구했습니다.</p>
+<dl>
+<div><dt>전용 59~60㎡ · 5건</dt><dd>6억 8,000만 원</dd></div>
+<div><dt>전용 84~85㎡ · 6건</dt><dd>7억 3,250만 원</dd></div>
+<div><dt>가격 차이</dt><dd>5,250만 원</dd></div>
+</dl>
+<p>이 단지는 월과 층 구간을 맞춰 비교할 수 있는 조합이 25개로 가장 많았습니다. 25개 가격 차이의 중앙값은 5,500만 원입니다. 서울 전체를 계산할 때는 이 값 하나만 넣었습니다.</p>
+</div>
+</div>
+<h3>거래가 한 건씩인 경우를 걸러 보면</h3>
+<p>비교한 2,215개 조합 중 1,168개는 두 면적대에서 각각 한 건씩만 거래됐습니다. 동이나 향, 수리 상태가 한 건의 가격에 크게 영향을 미칠 수 있습니다. 양쪽 모두 두 건 이상으로 한정하니 비교할 수 있는 단지는 127곳으로 줄고 가격 차이의 중앙값은 1억 5,500만 원으로 바뀌었습니다.</p>
+<p>이렇게 표본을 좁히면 거래가 활발한 단지의 비중도 커집니다. 이사할 단지를 알아볼 때는 서울 중앙값을 그대로 더하기보다 해당 단지에서 두 면적대의 거래 시기와 거래 건수를 먼저 확인해 보세요.</p>
+<p class="source">서울아파트랩이 2026년 12월 26일 확인한 <a href="https://land.seoul.go.kr/land/rtms/transactionInfo.do">서울시 아파트 매매 자료</a>에서 2026년 1~10월 계약한 지상층 중개거래를 분석했습니다. 해제 표시 계약은 제외했습니다. 전용면적은 59~60㎡와 84~85㎡로 양 끝값을 포함합니다. 층을 1~3층, 4~9층, 10~15층, 16층 이상으로 나누고 단지·계약월·층 구간을 맞춘 6,509건을 사용했습니다. 큰 면적대의 중앙값에서 작은 면적대의 중앙값을 뺀 뒤, 각 단지의 차이들을 중앙값으로 요약했습니다. 신고 정정에 따라 수치는 달라질 수 있습니다.</p>
+<div class="links"><a href="/seoul-apt-lab/district/gangbuk.html">강북구 실거래 보기 →</a><a href="/seoul-apt-lab/report.html#breadth">서울의 하락·보합·상승 비중</a><a href="#study">구별 비교 사례 읽기</a></div>
+</section>
 <section id="study" class="study">
 <p class="kicker">서울아파트랩 실거래 분석 &nbsp; / &nbsp; 2026.12.25</p>
 <h2>관악구 거래가격이 7.9% 내렸다면, 비슷한 집도 그만큼 싸졌을까요?</h2>
