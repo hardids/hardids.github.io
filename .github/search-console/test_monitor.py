@@ -161,6 +161,49 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(r[1:4], ["처리 대기","",1])
         self.assertEqual(m.eligible(r,NOW,True),"대상 아님")
 
+    def test_first_download_requires_repeated_delay_and_guards(self):
+        data = dict(path=m.ROOT+"sitemap.xml", lastSubmitted="2026-12-25T13:31:58Z",
+                    isPending=True, warnings="0", errors="0")
+        def read(when, old=None, xml_issue="", **changes):
+            return m.get_map(lambda _:dict(data, **changes), m.ROOT, [m.ROOT], xml_issue, old,
+                             when.strftime(m.FORMAT))
+        day = NOW + timedelta(days=1)
+        first = read(day)
+        self.assertEqual(first[1], "첫 다운로드 지연")
+        self.assertIn("Google 다운로드 기록 없음", first[13])
+        self.assertNotEqual(m.eligible(first, day, True), "재제출 대상")
+        self.assertEqual(read(day, first)[16], 1)
+        next_day = day + timedelta(days=1)
+        second = read(next_day, first)
+        self.assertEqual(m.eligible(second, next_day, True), "재제출 대상")
+        self.assertEqual(m.eligible(second, next_day, False), "조회 전용")
+        for change in [dict(xml_issue="XML 오류"), dict(lastSubmitted="invalid"), dict(warnings="1"),
+                       dict(type="sitemap"), dict(errors=None), dict(lastDownloaded="2026-12-28T12:00:00Z"),
+                       dict(contents=[{"type":"web","submitted":"1"}])]:
+            self.assertNotEqual(m.eligible(read(next_day, first, **change), next_day, True), "재제출 대상")
+        with patch.object(m, "save"):
+            second[9] = m.eligible(second, next_day, True)
+            m.submit_once(lambda *args: {}, "sheet", second, 2, m.ROOT)
+        later = next_day + timedelta(days=5)
+        self.assertEqual(m.eligible(read(later, second), later, True), "중복 방지")
+
+    def test_external_retry_is_seen_but_not_counted_as_processed(self):
+        data = dict(path=m.LAB+"sitemap.xml", lastSubmitted="2026-12-25T13:42:25Z",
+                    isPending=True, warnings="0", errors="0")
+        def read(stamp, old):
+            return m.get_map(lambda _:data, m.LAB, m.baseline(m.LAB), "", old, stamp)
+        prior = read(STAMP, None)
+        data['lastSubmitted'] = "2026-12-28T04:17:07Z"
+        current = read("2026-12-28 13:25:00", prior)
+        self.assertEqual(current[1], "처리 대기")
+        self.assertEqual(current[11], "2026-12-28 13:17:07")
+        self.assertEqual(current[15], "접수됨")
+        late = read("2026-12-31 08:15:00", current)
+        later = read("2027-01-01 08:15:00", late)
+        self.assertEqual(m.eligible(later, NOW+timedelta(days=7), True), "중복 방지")
+        data = listing(m.LAB, lastSubmitted=data['lastSubmitted'], lastDownloaded="2027-01-01T02:00:00Z")
+        self.assertEqual(read("2027-01-01 13:00:00", later)[15], "대기")
+
 
 if __name__ == "__main__":
     unittest.main()

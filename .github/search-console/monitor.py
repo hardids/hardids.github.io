@@ -49,6 +49,9 @@ SITES = {ROOT: "공용 소개", LAB: "서울아파트랩"}
 KST = timezone(timedelta(hours=9))
 FORMAT = "%Y-%m-%d %H:%M:%S"
 NOT_BEFORE = datetime(2026, 12, 26, 23, 24, tzinfo=KST)
+# A pending record by itself is not an error. Only consider a first download
+# that has not happened across multiple daily checks, with a known submission.
+FIRST_DOWNLOAD_GRACE = timedelta(hours=48)
 SHEET_TITLE = "서울아파트랩 · Google 검색 일일 점검"
 SHEET_PIN = "131fe965d2e7485a3b59c679a368f9349441d07896b654545e2182ccee0d9d03"
 MAP_RANGE = "'Google 처리'!A1:Q3"
@@ -211,6 +214,8 @@ def classify(site, response, count):
     label = str(kind or "유형 미제공")[:32] + (" · 처리 전" if pending else "")
     if pending is True:
         state = "처리 대기"
+        if not last:
+            label += " · Google 다운로드 기록 없음"
     elif (errors or 0) > 0 or kind == "notSitemap":
         state = "처리 오류"
     elif (warnings or 0) > 0:
@@ -271,20 +276,39 @@ def get_map(api, site, urls, xml_problem, old, stamp):
     except CheckError as exc:
         state, size, errors, warnings, last, submitted, note = "확인 불가", "", "", "", "", "", str(exc)
     prior = old or [""] * len(MAP_HEADER)
+    if (state == "처리 대기" and submitted and errors == warnings == 0
+            and not data.get("lastDownloaded") and not data.get("contents")
+            and not data.get("type")):
+        age = datetime.strptime(stamp, FORMAT) - datetime.strptime(submitted, FORMAT)
+        if age >= FIRST_DOWNLOAD_GRACE:
+            state = "첫 다운로드 지연"
+            note += f" · 제출 후 {age // timedelta(hours=1)}시간"
     if xml_problem:
         note += " · 공개 XML " + xml_problem
     latch = prior[15] or "대기"
     streak = number(prior[16]) or 0
+    accepted = prior[11]
+    # A resubmission through Search Console also counts as the one retry.
+    # Never treat it as proof that the XML was read or its pages were indexed.
+    if (prior[12] and submitted > prior[12] and prior[1] in ("처리 대기", "첫 다운로드 지연", "처리 오류")
+            and latch == "대기" and submitted <= stamp):
+        accepted, latch = submitted, "접수됨"
+        note += " · Google 재제출 시각 갱신 확인"
     if state == "정상 처리":
         latch, streak = "대기", 0
-    elif state == "처리 오류" and stamp[:10] != prior[7][:10]:
-        streak += 1
+    elif state in ("처리 오류", "첫 다운로드 지연"):
+        if prior[1] != state or prior[12] != submitted:
+            streak = 1
+        elif stamp[:10] != prior[7][:10]:
+            streak += 1
+    else:
+        streak = 0
     return [SITES[site], state, size, count, errors, warnings, last, stamp, site+"sitemap.xml", "대상 아님",
-            prior[10], prior[11], submitted, note, len(urls), latch, streak]
+            prior[10], accepted, submitted, note, len(urls), latch, streak]
 
 
 def eligible(row, now, scheduled):
-    if row[1] != "처리 오류":
+    if row[1] not in ("처리 오류", "첫 다운로드 지연"):
         return "대상 아님"
     if not row[3] or row[3] != row[14]:
         return "공개 XML 확인 필요"
@@ -294,13 +318,16 @@ def eligible(row, now, scheduled):
         return "재점검 예정"
     if row[15] != "대기":
         return "중복 방지"
+    if row[1] == "첫 다운로드 지연" and (row[16] < 2 or not row[12] or row[6]):
+        return "지연 재확인 예정"
     latest = max(row[10], row[12])
     if latest:
         try:
             since = now - datetime.strptime(latest, FORMAT).replace(tzinfo=KST)
         except ValueError:
             return "시각 확인 필요"
-        if since < timedelta(hours=24):
+        minimum = FIRST_DOWNLOAD_GRACE if row[1] == "첫 다운로드 지연" else timedelta(hours=24)
+        if since < minimum:
             return "처리 대기"
     return "재제출 대상"
 
