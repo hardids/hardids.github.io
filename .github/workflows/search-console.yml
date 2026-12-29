@@ -1,7 +1,8 @@
 name: Search Console check
 on:
   schedule:
-    - cron: '13 23 * * *' # 08:13 KST ahead of the 10:00 combined report
+    - cron: '13 23 * * *' # 08:13 KST baseline and guarded sitemap retries
+    - cron: '50 0 * * *' # 09:50 KST read-only refresh for the 10:00 report
     - cron: '24 14 26 12 *' # 2026-12-26 23:24 KST follow-up, guarded by year below
   push:
     branches: [main]
@@ -52,11 +53,12 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
           access_token_scopes: |-
-            https://www.googleapis.com/auth/${{ github.event_name == 'schedule' && 'webmasters' || 'webmasters.readonly' }}
+            https://www.googleapis.com/auth/${{ github.event_name == 'schedule' && github.event.schedule == '13 23 * * *' && 'webmasters' || 'webmasters.readonly' }}
             https://www.googleapis.com/auth/drive.metadata.readonly
             https://www.googleapis.com/auth/spreadsheets
       - name: Inspect sitemaps and canonical pages
         if: steps.window.outputs.active == 'true'
         env:
           ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          SEARCH_CRON: ${{ github.event.schedule }}
         run: python3 -I -B .github/search-console/monitor.py

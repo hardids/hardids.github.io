@@ -44,6 +44,50 @@ def text_feed(**changes):
 
 
 class MonitorTests(unittest.TestCase):
+    def test_only_morning_baseline_may_submit(self):
+        for event, expression, permitted in [
+            ("schedule", "13 23 * * *", True),
+            ("schedule", "50 0 * * *", False),
+            ("schedule", "", False),
+            ("workflow_dispatch", "13 23 * * *", False),
+            ("push", "13 23 * * *", False),
+        ]:
+            with self.subTest(event=event, expression=expression):
+                self.assertEqual(m.submission_window({
+                    "GITHUB_EVENT_NAME": event, "SEARCH_CRON": expression
+                }), permitted)
+
+    def test_refresh_reads_all_pages_without_resetting_daily_changes_or_submitting(self):
+        early = NOW.replace(hour=8, minute=16)
+        late = NOW.replace(hour=9, minute=53)
+        reads = []
+        def api(url, method="GET", body=None):
+            self.assertNotEqual(method, "PUT")
+            if url == TEXT_API:
+                return text_feed()
+            if url == m.INSPECT:
+                reads.append(body["inspectionUrl"])
+                return {"inspectionResult":{"indexStatusResult":{"verdict":"PASS"}}}
+            for site in m.SITES:
+                if url == m.maps_url(site):
+                    return listing(site, errors="1")
+            self.fail("Unexpected API call")
+        def previous(url):
+            row = [""] * len(m.PAGE_HEADER)
+            row[6] = url
+            row[8:11] = ["색인됨", early.strftime(m.FORMAT), "미색인"]
+            return row
+        env = {"GITHUB_EVENT_NAME":"schedule", "SEARCH_CRON":"50 0 * * *"}
+        with patch.object(m, "sheet_endpoint", return_value="sheet"), \
+                patch.object(m, "snapshot", return_value=([], list(map(previous, PAGES)))), \
+                patch.object(m, "save") as save:
+            self.assertEqual(m.run(api, public, late, m.submission_window(env)), 0)
+        self.assertCountEqual(reads, PAGES)
+        maps, pages = [entry[1] for entry in save.call_args.args[2]]
+        self.assertTrue(all(row[9] == "조회 전용" for row in maps))
+        self.assertTrue(all(row[2] == "새로 색인됨" and row[5] == late.strftime(m.FORMAT)
+                            for row in pages))
+
     def test_text_is_a_separate_read_only_record(self):
         for feed, expected in [
             (text_feed(), "정상 처리"),

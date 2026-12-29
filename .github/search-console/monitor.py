@@ -430,12 +430,17 @@ def run(api, fetch, now, scheduled):
     return 1 if incomplete else 0
 
 
+def submission_window(env):
+    # The 09:50 KST refresh and manual runs may only inspect Search Console.
+    return env.get("GITHUB_EVENT_NAME") == "schedule" and env.get("SEARCH_CRON") == "13 23 * * *"
+
+
 def main():
     token = os.environ.pop("ACCESS_TOKEN")
     def api(path, method="GET", data=None):
         return send(path, method, data, token)
     try:
-        code = run(api, send, datetime.now(KST), os.environ.get("GITHUB_EVENT_NAME") == "schedule")
+        code = run(api, send, datetime.now(KST), submission_window(os.environ))
     except Exception as exc:
         # HTTP exceptions can contain the private spreadsheet URL or data.
         print("Search check unavailable:", str(exc) if isinstance(exc, CheckError) else type(exc).__name__)
