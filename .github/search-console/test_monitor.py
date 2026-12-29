@@ -25,7 +25,51 @@ def listing(site, **overrides):
     }, **overrides)
 
 
+PAGES = m.baseline(m.ROOT) + m.baseline(m.LAB)
+TEXT_API = m.WEB + m.quote(m.ROOT) + "/sitemaps/" + m.quote(m.TEXT_URL)
+
+
+def public(url):
+    if url == m.TEXT_URL:
+        return ("\n".join(PAGES) + "\n").encode()
+    assert url in (m.ROOT + "sitemap.xml", m.LAB + "sitemap.xml")
+    return xml(url[:-11])
+
+
+def text_feed(**changes):
+    data = listing(m.ROOT, path=m.TEXT_URL, type="urlList",
+                   contents=[{"type": "web", "submitted": "30"}])
+    data.update(changes)
+    return data
+
+
 class MonitorTests(unittest.TestCase):
+    def test_text_is_a_separate_read_only_record(self):
+        for feed, expected in [
+            (text_feed(), "정상 처리"),
+            (text_feed(isPending=True, lastDownloaded="", contents=[]), "처리 대기"),
+            (text_feed(lastDownloaded=""), "처리 성공 미확인"),
+            (text_feed(contents=[{"type":"web","submitted":"29"}]), "URL 수 불일치"),
+            (text_feed(errors="1"), "처리 오류"),
+            (text_feed(path=m.LAB + "sitemap.xml"), "확인 불가"),
+        ]:
+            def get_only(url):
+                self.assertEqual(url, TEXT_API)
+                return feed
+            note, unknown = m.text_status(get_only, public, list(reversed(PAGES)))
+            self.assertIn(expected, note)
+            self.assertEqual(unknown, expected == "확인 불가")
+        with self.assertRaises(m.CheckError):
+            m.send(m.TEXT_URL, "PUT")
+
+    def test_reject_text_drift_and_wrong_scope(self):
+        body = public(m.TEXT_URL)
+        for invalid in (b"", b"\xff", body + b"\n", body.replace(PAGES[-1].encode(), m.ROOT.encode()),
+                        body.replace(PAGES[-1].encode(), (m.ROOT+"other/").encode())):
+            def unexpected(*args):
+                self.fail("Unverified text must not trigger an API call")
+            self.assertTrue(m.text_status(unexpected, lambda _: invalid, PAGES)[1])
+
     def test_exact_url_set(self):
         self.assertEqual(len(set(m.baseline(m.ROOT) + m.baseline(m.LAB))), 30)
         for site in m.SITES:
@@ -108,13 +152,17 @@ class MonitorTests(unittest.TestCase):
                 return listing(m.ROOT)
             if url == m.maps_url(m.LAB):
                 return listing(m.LAB, errors="1")
+            if url == TEXT_API:
+                return text_feed(isPending=True, lastDownloaded="", contents=[])
             raise AssertionError("Unexpected call")
         def remember(_api, endpoint, blocks):
             writes.append(copy.deepcopy(blocks))
         with patch.object(m, "sheet_endpoint", return_value="sheet"), patch.object(m, "snapshot",return_value=([],[])), patch.object(m, "save",side_effect=remember):
-            code=m.run(fake, lambda u: xml(u[:-11]), NOW, True)
+            code=m.run(fake, public, NOW, True)
         self.assertEqual(code,0)
         self.assertEqual(len(set(inspected)),30)
+        self.assertEqual(len(inspected),30)
+        self.assertIn("통합 sitemap.txt · 처리 대기", writes[0][0][1][0][13])
         self.assertEqual(len(attempts),1)
         prev = writes[0][0][1][1]
         prev[9:] = writes[-1][0][1][0]
@@ -146,10 +194,12 @@ class MonitorTests(unittest.TestCase):
                 return {"inspectionResult":{"indexStatusResult":{"verdict":"PASS"}}}
             if url == m.maps_url(m.LAB):
                 return listing(m.LAB)
+            if url == TEXT_API:
+                return text_feed()
             reads.append(url)
             return listing(m.ROOT, errors="1" if len(reads) == 1 else "0")
         with patch.object(m,"sheet_endpoint",return_value="sheet"), patch.object(m,"snapshot",return_value=([],[])), patch.object(m,"save") as target:
-            self.assertEqual(m.run(fake, lambda u: xml(u[:-11]), NOW, True), 0)
+            self.assertEqual(m.run(fake, public, NOW, True), 0)
         self.assertEqual(len(reads),2)
         self.assertEqual(target.call_count,1)
         self.assertEqual(target.call_args.args[2][0][1][0][1], "정상 처리")
@@ -197,6 +247,10 @@ class MonitorTests(unittest.TestCase):
         current = read("2026-12-28 13:25:00", prior)
         self.assertEqual(current[1], "처리 대기")
         self.assertEqual(current[11], "2026-12-28 13:17:07")
+        self.assertEqual(current[15], "접수됨")
+        data["lastSubmitted"] = "2026-12-29T09:45:32Z"
+        current = read("2026-12-29 18:48:00", current)
+        self.assertEqual(current[11], "2026-12-29 18:45:32")
         self.assertEqual(current[15], "접수됨")
         late = read("2026-12-31 08:15:00", current)
         later = read("2027-01-01 08:15:00", late)

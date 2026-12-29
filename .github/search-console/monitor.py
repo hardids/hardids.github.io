@@ -1,4 +1,4 @@
-"""Check only the two public sitemaps and their canonical URLs. Never request page indexing."""
+"""Check two XML feeds, their canonical URLs and the combined text sitemap."""
 import hashlib
 import json
 import os
@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 
 ROOT = "https://hardids.github.io/"
 LAB = ROOT + "seoul-apt-lab/"
+TEXT_URL = ROOT + "sitemap.txt"
 NAMES = {
     "": "실거래 지도",
     "report.html": "자치구별 분석",
@@ -84,7 +85,7 @@ def send(url, method="GET", data=None, token=None):
         if not url.startswith((WEB, INSPECT, FILES, BOOKS)):
             raise CheckError("목적지 오류")
         req.add_header("Authorization", "Bearer " + token)
-    elif url not in [s + "sitemap.xml" for s in SITES]:
+    elif method != "GET" or url not in (TEXT_URL, ROOT + "sitemap.xml", LAB + "sitemap.xml"):
         raise CheckError("공개 파일 범위 오류")
     if data is not None:
         req.add_header("Content-Type", "application/json")
@@ -97,7 +98,9 @@ def send(url, method="GET", data=None, token=None):
                     raise CheckError("응답 크기 초과")
                 if not token:
                     if response.status != 200:
-                        raise CheckError("XML 응답 오류")
+                        raise CheckError("사이트맵 응답 오류")
+                    if url == TEXT_URL and response.headers.get_content_type() != "text/plain":
+                        raise CheckError("텍스트 형식 오류")
                     return raw
                 obj = json.loads(raw or b"{}")
                 if not isinstance(obj, dict):
@@ -205,7 +208,11 @@ def maps_url(site):
 
 
 def classify(site, response, count):
-    if response.get("path") != site + "sitemap.xml":
+    return classify_feed(site + "sitemap.xml", response, count, "sitemap")
+
+
+def classify_feed(path, response, count, expected_type):
+    if response.get("path") != path:
         raise CheckError("잘못된 사이트맵 응답")
     web = next((part for part in response.get("contents", []) if part.get("type") == "web"), {})
     size, errors, warnings = map(number, (web.get("submitted"), response.get("errors"), response.get("warnings")))
@@ -222,11 +229,30 @@ def classify(site, response, count):
         state = "경고"
     elif not last or not size:
         state = "처리 성공 미확인"
-    elif pending is False and kind == "sitemap" and errors == 0 and warnings == 0:
+    elif pending is False and kind == expected_type and errors == 0 and warnings == 0:
         state = "정상 처리" if count == size else "URL 수 불일치" if count != "" else "공개 XML 확인 필요"
     else:
         state = "확인 불가"
     return state, size, errors, warnings, last, submitted, label
+
+
+def text_status(api, fetch, pages):
+    """Only compare the fixed alternate feed. Never submit it or inspect URLs from it."""
+    try:
+        body = fetch(TEXT_URL).decode("utf-8")
+        lines = body.splitlines()
+        if not lines or len(lines) != len(pages) or set(lines) != set(pages):
+            raise CheckError("공개 TXT와 검사 대상 URL 불일치")
+        reply = api(WEB + quote(ROOT) + "/sitemaps/" + quote(TEXT_URL))
+        state, size, errors, warnings, last, submitted, label = classify_feed(
+            TEXT_URL, reply, len(lines), "urlList")
+        found = str(size) if size != "" else "미제공"
+        return (f"통합 sitemap.txt · {state} · Google 발견 {found} / 파일 {len(lines)}"
+                f" · 제출 {submitted or '미확인'} · 다운로드 {last or '기록 없음'}"
+                f" · 오류 {errors} · 경고 {warnings} · {label}", state == "확인 불가")
+    except (CheckError, UnicodeError) as exc:
+        detail = str(exc) if isinstance(exc, CheckError) else "UTF-8 확인 필요"
+        return "통합 sitemap.txt · 확인 불가 · " + detail, True
 
 
 def inspect_page(api, site, url, old, stamp, disabled):
@@ -291,7 +317,7 @@ def get_map(api, site, urls, xml_problem, old, stamp):
     # A resubmission through Search Console also counts as the one retry.
     # Never treat it as proof that the XML was read or its pages were indexed.
     if (prior[12] and submitted > prior[12] and prior[1] in ("처리 대기", "첫 다운로드 지연", "처리 오류")
-            and latch == "대기" and submitted <= stamp):
+            and submitted <= stamp and submitted >= max(accepted, prior[10])):
         accepted, latch = submitted, "접수됨"
         note += " · Google 재제출 시각 갱신 확인"
     if state == "정상 처리":
@@ -390,13 +416,16 @@ def run(api, fetch, now, scheduled):
             summary[i] = current
     if len(results) > LIMIT or len({r[6] for r in results}) != len(results):
         raise CheckError("페이지 수 확인 필요")
+    text_note, text_unknown = text_status(api, fetch, [r[6] for r in results])
+    # Keep the existing two XML records and the 30-page count independent.
+    summary[0][13] += " | " + text_note
     cleared = [[""] * len(PAGE_HEADER) for _ in range(max(0, len(pages)-len(results)))]
     body = results + cleared
     save(api, endpoint, [("'Google 처리'!A2:Q3", summary), (f"'Google 색인'!A2:M{1+len(body)}", body)])
     for i, site in enumerate(SITES):
         if summary[i][9] == "재제출 대상":
             submit_once(api, endpoint, summary[i], i+2, site)
-    incomplete = any(r[1] == "확인 불가" for r in results + summary)
+    incomplete = text_unknown or any(r[1] == "확인 불가" for r in results + summary)
     incomplete |= any(r[15] == "접수 미확인" or r[9] == "재제출 거절" or r[3] == "" for r in summary)
     return 1 if incomplete else 0
 
