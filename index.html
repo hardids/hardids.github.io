@@ -81,6 +81,12 @@ figcaption{font-size:19px;font-weight:750;line-height:1.55}
 .down .axis,.down b{color:#1850bd}.up .axis,.up b{color:#b33925}
 .study .source{font-size:14px;color:#53657c;margin:14px 0 0}
 .source a{display:inline}
+.districts{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.districts summary{cursor:pointer;padding:10px 0;font-weight:700}
+.districts summary:focus-visible{outline:3px solid #cb4d00;outline-offset:4px}
+.districts nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 12px;margin-top:6px}
+.districts a{font-size:15px}
+@media(max-width:600px){.districts nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .jump{display:inline-flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
 .jump a:not(.open){font-size:15px}
 @media(max-width:880px){.chart{gap:22px;grid-template-columns:1fr}.measure{font-size:14px}}
@@ -206,6 +212,36 @@ header a{font-size:13px}.study .kicker,.study .source{font-size:13px}
 <p>강남구에서는 전체 중앙값이 28억 원에서 28억 8,000만 원으로 올랐지만 같은 조건의 변동률 중앙값은 1.9% 내렸습니다. 특정 단지를 알아볼 때는 관심 있는 면적에서 두 기간 모두 거래가 있었는지, 비교할 거래가 몇 건인지 먼저 확인해 보세요.</p>
 <p class="source">서울아파트랩이 <a href="https://land.seoul.go.kr/land/rtms/transactionInfo.do">서울시 매매 자료</a>에서 해제 표시 거래와 최근 30일을 제외하고 집계했습니다. 단지·전용면적·층 구간별로 가격 중앙값이 얼마나 달라졌는지 구한 뒤 각 변동률의 중앙값을 ‘같은 조건’으로 표시했습니다. 거래가 잦은 단지가 더 많이 포함되고 동·향·수리 상태에는 차이가 남습니다. 이 사례는 작성일 기준이며 이후 신고와 정정에 따라 최신 집계와 다를 수 있습니다.</p>
 <div class="links"><a href="/seoul-apt-lab/report.html">25개 구 최신 분석 →</a><a href="/seoul-apt-lab/report.html#comparison">변동률 계산 예시</a><a href="#method">지도 읽는 법</a></div>
+<details class="districts">
+<summary>서울 25개 구 실거래가 바로가기</summary>
+<nav aria-label="자치구별 아파트 실거래 분석">
+<a href="/seoul-apt-lab/district/gangnam.html">강남구</a>
+<a href="/seoul-apt-lab/district/gangdong.html">강동구</a>
+<a href="/seoul-apt-lab/district/gangbuk.html">강북구</a>
+<a href="/seoul-apt-lab/district/gangseo.html">강서구</a>
+<a href="/seoul-apt-lab/district/gwanak.html">관악구</a>
+<a href="/seoul-apt-lab/district/gwangjin.html">광진구</a>
+<a href="/seoul-apt-lab/district/guro.html">구로구</a>
+<a href="/seoul-apt-lab/district/geumcheon.html">금천구</a>
+<a href="/seoul-apt-lab/district/nowon.html">노원구</a>
+<a href="/seoul-apt-lab/district/dobong.html">도봉구</a>
+<a href="/seoul-apt-lab/district/dongdaemun.html">동대문구</a>
+<a href="/seoul-apt-lab/district/dongjak.html">동작구</a>
+<a href="/seoul-apt-lab/district/mapo.html">마포구</a>
+<a href="/seoul-apt-lab/district/seodaemun.html">서대문구</a>
+<a href="/seoul-apt-lab/district/seocho.html">서초구</a>
+<a href="/seoul-apt-lab/district/seongdong.html">성동구</a>
+<a href="/seoul-apt-lab/district/seongbuk.html">성북구</a>
+<a href="/seoul-apt-lab/district/songpa.html">송파구</a>
+<a href="/seoul-apt-lab/district/yangcheon.html">양천구</a>
+<a href="/seoul-apt-lab/district/yeongdeungpo.html">영등포구</a>
+<a href="/seoul-apt-lab/district/yongsan.html">용산구</a>
+<a href="/seoul-apt-lab/district/eunpyeong.html">은평구</a>
+<a href="/seoul-apt-lab/district/jongno.html">종로구</a>
+<a href="/seoul-apt-lab/district/jung.html">중구</a>
+<a href="/seoul-apt-lab/district/jungnang.html">중랑구</a>
+</nav>
+</details>
 </section>
 <section id="method">
 <h2>가격을 비교할 때 확인할 세 가지</h2>
