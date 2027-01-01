@@ -1,5 +1,6 @@
 https://hardids.github.io/
 https://hardids.github.io/seoul-apt-lab/
+https://hardids.github.io/seoul-apt-lab/weekly.html
 https://hardids.github.io/seoul-apt-lab/report.html
 https://hardids.github.io/seoul-apt-lab/methods.html
 https://hardids.github.io/seoul-apt-lab/privacy.html
